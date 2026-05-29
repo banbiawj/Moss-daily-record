@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MossLog UI Options</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --panel-soft: #f0f4f8;
+      --ink: #1d2430;
+      --muted: #697386;
+      --line: #d8dee8;
+      --blue: #2563eb;
+      --blue-soft: #e8f0ff;
+      --green: #16835a;
+      --green-soft: #e4f7ee;
+      --amber: #ad6b00;
+      --amber-soft: #fff3d6;
+      --red: #c73a3a;
+      --red-soft: #ffe8e8;
+      --violet: #7057c7;
+      --violet-soft: #eeeafd;
+      --code: #101820;
+      --code-line: #26313d;
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 56px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #2563eb, #18a058);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .brand-title {
+      font-weight: 760;
+      white-space: nowrap;
+    }
+
+    .brand-meta {
+      color: var(--muted);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-soft);
+      overflow-x: auto;
+    }
+
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--ink);
+      background: white;
+      box-shadow: 0 1px 2px rgba(29, 36, 48, 0.08);
+    }
+
+    .content {
+      flex: 1;
+      padding: 18px;
+    }
+
+    .option {
+      display: none;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .option.active {
+      display: block;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric {
+      min-height: 74px;
+      padding: 13px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 22px;
+      line-height: 1.1;
+      font-weight: 780;
+    }
+
+    .metric-note {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .layout-a {
+      display: grid;
+      grid-template-columns: 190px minmax(360px, 1fr) 390px;
+      gap: 12px;
+      min-height: calc(100vh - 150px);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      min-height: 45px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    .panel-title {
+      font-weight: 720;
+      font-size: 14px;
+    }
+
+    .panel-sub {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .side-list {
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .filter {
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--muted);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .filter.active {
+      color: var(--ink);
+      border-color: var(--line);
+      background: var(--blue-soft);
+    }
+
+    .count {
+      font-size: 12px;
+      font-weight: 720;
+      color: var(--muted);
+    }
+
+    .timeline {
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .event {
+      display: grid;
+      grid-template-columns: 86px minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }
+
+    .event.selected {
+      border-color: #8db4ff;
+      box-shadow: 0 0 0 3px var(--blue-soft);
+    }
+
+    .time {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 12px;
+      padding-top: 3px;
+    }
+
+    .event-main {
+      min-width: 0;
+    }
+
+    .event-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .event-text {
+      font-weight: 660;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .event-meta {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 720;
+      text-transform: lowercase;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tag-llm {
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .tag-tool {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .tag-node {
+      color: var(--violet);
+      background: var(--violet-soft);
+    }
+
+    .tag-error {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .tag-debug {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .detail {
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 10px;
+      font-size: 13px;
+      align-items: start;
+    }
+
+    .kv-key {
+      color: var(--muted);
+    }
+
+    .code {
+      margin: 0;
+      padding: 12px;
+      color: #d6e3ef;
+      background: var(--code);
+      border-radius: 8px;
+      overflow: auto;
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    .layout-b {
+      display: grid;
+      grid-template-columns: minmax(520px, 1fr) 430px;
+      gap: 12px;
+      min-height: calc(100vh - 150px);
+    }
+
+    .toolbar {
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfe;
+      flex-wrap: wrap;
+    }
+
+    .search {
+      flex: 1;
+      min-width: 190px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 10px;
+      background: white;
+    }
+
+    .select {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 10px;
+      background: white;
+      color: var(--ink);
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .table th {
+      position: sticky;
+      top: 0;
+      background: #fbfcfe;
+      color: var(--muted);
+      text-align: left;
+      font-weight: 660;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #edf1f6;
+      vertical-align: top;
+    }
+
+    .table tr.active-row {
+      background: var(--blue-soft);
+    }
+
+    .mono {
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .detail-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    .detail-tab {
+      border: 0;
+      background: transparent;
+      border-radius: 6px;
+      padding: 7px 10px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .detail-tab.active {
+      color: var(--ink);
+      background: white;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .layout-c {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 12px;
+      min-height: calc(100vh - 150px);
+    }
+
+    .console {
+      background: var(--code);
+      border: 1px solid #31404d;
+      border-radius: 8px;
+      overflow: hidden;
+      color: #d6e3ef;
+    }
+
+    .console-head {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 13px;
+      background: #17212b;
+      border-bottom: 1px solid var(--code-line);
+    }
+
+    .console-title {
+      font-weight: 720;
+      font-size: 14px;
+    }
+
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #7ee0b3;
+      font-size: 12px;
+      font-weight: 720;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: #27c786;
+    }
+
+    .console-body {
+      padding: 12px;
+      display: grid;
+      gap: 7px;
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .logline {
+      display: grid;
+      grid-template-columns: 76px 54px minmax(0, 1fr);
+      gap: 10px;
+      min-height: 24px;
+      align-items: start;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding-bottom: 7px;
+    }
+
+    .logline .msg {
+      overflow-wrap: anywhere;
+    }
+
+    .console-side {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .mini-chart {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 3px;
+      height: 74px;
+      align-items: end;
+      padding-top: 8px;
+    }
+
+    .bar {
+      background: #8db4ff;
+      border-radius: 4px 4px 0 0;
+      min-height: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .text-btn {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: white;
+      color: var(--ink);
+      padding: 0 10px;
+      cursor: pointer;
+    }
+
+    .note {
+      margin-top: 12px;
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    @media (max-width: 1080px) {
+      .layout-a,
+      .layout-b,
+      .layout-c {
+        grid-template-columns: 1fr;
+      }
+
+      .layout-a {
+        min-height: auto;
+      }
+
+      .summary-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        height: auto;
+        min-height: 56px;
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px;
+      }
+
+      .tabs {
+        width: 100%;
+      }
+
+      .content {
+        padding: 12px;
+      }
+
+      .summary-row {
+        grid-template-columns: 1fr;
+      }
+
+      .event {
+        grid-template-columns: 1fr;
+      }
+
+      .logline {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">M</div>
+        <div>
+          <div class="brand-title">MossLog 调试面板</div>
+          <div class="brand-meta">本地会话 · 127.0.0.1:8765 · 事件实时流</div>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="UI options">
+        <button class="tab active" data-tab="a">方案 A 时间线</button>
+        <button class="tab" data-tab="b">方案 B 表格检查器</button>
+        <button class="tab" data-tab="c">方案 C 实时控制台</button>
+      </nav>
+    </header>
+
+    <section class="content">
+      <section class="option active" id="option-a">
+        <div class="summary-row">
+          <div class="metric">
+            <div class="metric-label">事件数</div>
+            <div class="metric-value">128</div>
+            <div class="metric-note">最近 1000 条保留在内存</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">LLM 调用</div>
+            <div class="metric-value">14</div>
+            <div class="metric-note">平均 1.28s</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Tool 调用</div>
+            <div class="metric-value">31</div>
+            <div class="metric-note">2 次慢调用</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">错误</div>
+            <div class="metric-value">1</div>
+            <div class="metric-note">JSON 解析失败</div>
+          </div>
+        </div>
+
+        <div class="layout-a">
+          <aside class="panel">
+            <div class="panel-head">
+              <div class="panel-title">标签过滤</div>
+            </div>
+            <div class="side-list">
+              <button class="filter active">全部 <span class="count">128</span></button>
+              <button class="filter">llm <span class="count">14</span></button>
+              <button class="filter">tool <span class="count">31</span></button>
+              <button class="filter">node <span class="count">52</span></button>
+              <button class="filter">debug <span class="count">30</span></button>
+              <button class="filter">error <span class="count">1</span></button>
+            </div>
+          </aside>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div class="panel-title">事件时间线</div>
+              <div class="panel-sub">SSE 已连接</div>
+            </div>
+            <div class="timeline">
+              <article class="event">
+                <div class="time">10:30:12</div>
+                <div class="event-main">
+                  <div class="event-line">
+                    <span class="badge tag-debug">debug</span>
+                    <span class="event-text">agent started</span>
+                  </div>
+                  <div class="event-meta">
+                    <span>run=default</span>
+                    <span>pid=24108</span>
+                  </div>
+                </div>
+              </article>
+              <article class="event">
+                <div class="time">10:30:13</div>
+                <div class="event-main">
+                  <div class="event-line">
+                    <span class="badge tag-node">node</span>
+                    <span class="event-text">planner node completed</span>
+                  </div>
+                  <div class="event-meta">
+                    <span>duration=186ms</span>
+                    <span>next=search</span>
+                  </div>
+                </div>
+              </article>
+              <article class="event selected">
+                <div class="time">10:30:15</div>
+                <div class="event-main">
+                  <div class="event-line">
+                    <span class="badge tag-llm">llm</span>
+                    <span class="event-text">openai response received</span>
+                  </div>
+                  <div class="event-meta">
+                    <span>model=gpt-4.1</span>
+                    <span>tokens=1284</span>
+                    <span>duration=1.42s</span>
+                  </div>
+                </div>
+              </article>
+              <article class="event">
+                <div class="time">10:30:16</div>
+                <div class="event-main">
+                  <div class="event-line">
+                    <span class="badge tag-tool">tool</span>
+                    <span class="event-text">web_search finished</span>
+                  </div>
+                  <div class="event-meta">
+                    <span>results=5</span>
+                    <span>duration=842ms</span>
+                  </div>
+                </div>
+              </article>
+              <article class="event">
+                <div class="time">10:30:19</div>
+                <div class="event-main">
+                  <div class="event-line">
+                    <span class="badge tag-error">error</span>
+                    <span class="event-text">failed to parse model output</span>
+                  </div>
+                  <div class="event-meta">
+                    <span>ValueError</span>
+                    <span>traceback available</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <div class="panel-title">事件详情</div>
+              <div class="panel-sub">#0037</div>
+            </div>
+            <div class="detail">
+              <div class="kv"><div class="kv-key">tag</div><div><span class="badge tag-llm">llm</span></div></div>
+              <div class="kv"><div class="kv-key">message</div><div>openai response received</div></div>
+              <div class="kv"><div class="kv-key">model</div><div>gpt-4.1</div></div>
+              <div class="kv"><div class="kv-key">duration</div><div>1420 ms</div></div>
+              <pre class="code">{
+  "input": [
+    {"role": "system", "content": "You are a local agent."},
+    {"role": "user", "content": "整理今天的日志"}
+  ],
+  "output": {
+    "role": "assistant",
+    "content": "我会先读取记录..."
+  },
+  "usage": {
+    "input_tokens": 842,
+    "output_tokens": 442
+  }
+}</pre>
+            </div>
+          </aside>
+        </div>
+        <div class="note">适合第一版：信息层次清楚，最贴近 agent 执行过程。缺点是大量事件时浏览密度略低。</div>
+      </section>
+
+      <section class="option" id="option-b">
+        <div class="summary-row">
+          <div class="metric">
+            <div class="metric-label">当前运行</div>
+            <div class="metric-value">default</div>
+            <div class="metric-note">mossview 自动创建</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">连接状态</div>
+            <div class="metric-value">Live</div>
+            <div class="metric-note">EventSource /events</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">筛选结果</div>
+            <div class="metric-value">14</div>
+            <div class="metric-note">tag = llm</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">最长耗时</div>
+            <div class="metric-value">2.84s</div>
+            <div class="metric-note">tool: read_file</div>
+          </div>
+        </div>
+
+        <div class="layout-b">
+          <section class="panel">
+            <div class="toolbar">
+              <input class="search" value="openai" aria-label="搜索事件">
+              <select class="select" aria-label="标签过滤">
+                <option>llm</option>
+                <option>all</option>
+                <option>tool</option>
+                <option>error</option>
+              </select>
+              <button class="icon-btn" title="清空">×</button>
+              <button class="icon-btn" title="暂停">Ⅱ</button>
+            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width: 74px;">ID</th>
+                  <th style="width: 96px;">时间</th>
+                  <th style="width: 82px;">标签</th>
+                  <th>消息</th>
+                  <th style="width: 104px;">耗时</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">#0034</td>
+                  <td class="mono">10:30:13</td>
+                  <td><span class="badge tag-llm">llm</span></td>
+                  <td class="truncate">openai request prepared</td>
+                  <td class="mono">-</td>
+                </tr>
+                <tr class="active-row">
+                  <td class="mono">#0037</td>
+                  <td class="mono">10:30:15</td>
+                  <td><span class="badge tag-llm">llm</span></td>
+                  <td class="truncate">openai response received</td>
+                  <td class="mono">1.42s</td>
+                </tr>
+                <tr>
+                  <td class="mono">#0041</td>
+                  <td class="mono">10:30:21</td>
+                  <td><span class="badge tag-llm">llm</span></td>
+                  <td class="truncate">repair prompt generated after parse failure</td>
+                  <td class="mono">0.94s</td>
+                </tr>
+                <tr>
+                  <td class="mono">#0048</td>
+                  <td class="mono">10:30:28</td>
+                  <td><span class="badge tag-llm">llm</span></td>
+                  <td class="truncate">final answer response received</td>
+                  <td class="mono">1.12s</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <aside class="panel">
+            <div class="detail-tabs">
+              <button class="detail-tab active">字段</button>
+              <button class="detail-tab">输入</button>
+              <button class="detail-tab">输出</button>
+              <button class="detail-tab">错误</button>
+            </div>
+            <div class="detail">
+              <div class="kv"><div class="kv-key">id</div><div class="mono">#0037</div></div>
+              <div class="kv"><div class="kv-key">time</div><div class="mono">2026-05-30T10:30:15.431+08:00</div></div>
+              <div class="kv"><div class="kv-key">message</div><div>openai response received</div></div>
+              <pre class="code">{
+  "model": "gpt-4.1",
+  "duration_ms": 1420,
+  "input_tokens": 842,
+  "output_tokens": 442,
+  "finish_reason": "tool_calls"
+}</pre>
+            </div>
+          </aside>
+        </div>
+        <div class="note">适合事件很多时排查：可排序、搜索、筛选。缺点是不像时间线那样直观表达 agent 的连续过程。</div>
+      </section>
+
+      <section class="option" id="option-c">
+        <div class="layout-c">
+          <section class="console">
+            <div class="console-head">
+              <div class="console-title">Live Tail</div>
+              <div class="live"><span class="dot"></span> streaming</div>
+            </div>
+            <div class="console-body">
+              <div class="logline"><span>10:30:12</span><span class="tag-debug">debug</span><span class="msg">agent started pid=24108 max_events=1000</span></div>
+              <div class="logline"><span>10:30:13</span><span class="tag-node">node</span><span class="msg">planner node completed duration_ms=186 next=search</span></div>
+              <div class="logline"><span>10:30:15</span><span class="tag-llm">llm</span><span class="msg">openai response received model=gpt-4.1 tokens=1284 duration_ms=1420</span></div>
+              <div class="logline"><span>10:30:16</span><span class="tag-tool">tool</span><span class="msg">web_search finished results=5 duration_ms=842</span></div>
+              <div class="logline"><span>10:30:19</span><span class="tag-error">error</span><span class="msg">ValueError failed to parse model output traceback=available</span></div>
+              <div class="logline"><span>10:30:21</span><span class="tag-llm">llm</span><span class="msg">repair prompt generated after parse failure</span></div>
+              <div class="logline"><span>10:30:28</span><span class="tag-llm">llm</span><span class="msg">final answer response received duration_ms=1120</span></div>
+            </div>
+          </section>
+
+          <aside class="console-side">
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title">操作</div>
+              </div>
+              <div class="detail">
+                <div class="btn-row">
+                  <button class="icon-btn" title="暂停">Ⅱ</button>
+                  <button class="icon-btn" title="继续">▶</button>
+                  <button class="icon-btn" title="清空">×</button>
+                  <button class="text-btn">导出 JSON</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title">事件速率</div>
+                <div class="panel-sub">最近 60 秒</div>
+              </div>
+              <div class="detail">
+                <div class="mini-chart">
+                  <div class="bar" style="height: 24%;"></div>
+                  <div class="bar" style="height: 38%;"></div>
+                  <div class="bar" style="height: 34%;"></div>
+                  <div class="bar" style="height: 68%;"></div>
+                  <div class="bar" style="height: 51%;"></div>
+                  <div class="bar" style="height: 81%;"></div>
+                  <div class="bar" style="height: 72%;"></div>
+                  <div class="bar" style="height: 48%;"></div>
+                  <div class="bar" style="height: 61%;"></div>
+                  <div class="bar" style="height: 44%;"></div>
+                  <div class="bar" style="height: 35%;"></div>
+                  <div class="bar" style="height: 58%;"></div>
+                  <div class="bar" style="height: 76%;"></div>
+                  <div class="bar" style="height: 43%;"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div class="panel-title">当前选中</div>
+              </div>
+              <div class="detail">
+                <div class="kv"><div class="kv-key">tag</div><div><span class="badge tag-error">error</span></div></div>
+                <div class="kv"><div class="kv-key">type</div><div>ValueError</div></div>
+                <div class="kv"><div class="kv-key">source</div><div>parse_model_output</div></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+        <div class="note">适合“像看终端一样”观察实时输出：实现最快，压迫感小。缺点是结构化详情和搜索体验弱，需要第二步补检查器。</div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll(".tab"));
+    const options = {
+      a: document.getElementById("option-a"),
+      b: document.getElementById("option-b"),
+      c: document.getElementById("option-c")
+    };
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((item) => item.classList.remove("active"));
+        Object.values(options).forEach((option) => option.classList.remove("active"));
+        tab.classList.add("active");
+        options[tab.dataset.tab].classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>

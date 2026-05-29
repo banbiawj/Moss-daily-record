@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MossLog Message Focused Options</title>
+  <style>
+    :root {
+      --page: #f7f7f7;
+      --surface: #ffffff;
+      --text: #24292f;
+      --muted: #68707c;
+      --line: #d0d7de;
+      --line-soft: #e7eaee;
+      --code: #20252b;
+      --code-text: #eef3f7;
+      --blue: #0969da;
+      --green: #1a7f37;
+      --red: #cf222e;
+      --gray: #57606a;
+      --shadow: 0 1px 2px rgba(31, 35, 40, 0.08);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      letter-spacing: 0;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    .head {
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+      font-weight: 720;
+    }
+
+    .intro {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .option {
+      margin-top: 24px;
+    }
+
+    .option-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+
+    .fit {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .event-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .event-card + .event-card {
+      margin-top: 10px;
+    }
+
+    .event-head {
+      min-height: 46px;
+      display: grid;
+      grid-template-columns: 78px 64px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line-soft);
+      background: var(--surface);
+    }
+
+    .time {
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      min-height: 26px;
+      border-radius: 3px;
+      color: white;
+      font-size: 12px;
+      font-weight: 720;
+      text-transform: uppercase;
+    }
+
+    .tag.llm {
+      background: var(--blue);
+    }
+
+    .tag.tool {
+      background: var(--green);
+    }
+
+    .tag.error {
+      background: var(--red);
+    }
+
+    .tag.debug {
+      background: var(--gray);
+    }
+
+    .summary {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .messages {
+      padding: 0 14px 14px;
+    }
+
+    .message-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 14px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .message-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .role {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .message-text {
+      min-width: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .field-line {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    details.event-card summary {
+      list-style: none;
+      cursor: pointer;
+    }
+
+    details.event-card summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .details-body {
+      padding: 13px 14px 14px;
+      border-top: 1px solid var(--line-soft);
+      background: var(--surface);
+    }
+
+    .pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .plain-box {
+      min-width: 0;
+    }
+
+    .plain-title {
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .plain-text {
+      min-height: 96px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 0;
+      padding: 12px 13px;
+      border-radius: 4px;
+      background: var(--code);
+      color: var(--code-text);
+      overflow: auto;
+      font-family: "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 12px;
+      min-height: 520px;
+    }
+
+    .list-panel,
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      min-height: 42px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .list-item {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .list-item.selected {
+      border-left: 4px solid var(--blue);
+      padding-left: 8px;
+    }
+
+    .list-title {
+      margin-bottom: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .list-preview {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .detail-content {
+      padding: 14px;
+    }
+
+    .callout {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-left: 4px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 900px) {
+      .pair-grid,
+      .split {
+        grid-template-columns: 1fr;
+      }
+
+      .fit {
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100vw - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+
+      .option-title {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .event-head {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      .summary {
+        white-space: normal;
+      }
+
+      .message-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <h1>MossLog 前端方案</h1>
+      <div class="intro">目标：用户输入、LLM 输出、工具结果必须直接可读；卡片保持纯色，只用小面积标签色做识别。</div>
+    </header>
+
+    <section class="option">
+      <div class="option-title">
+        <h2>方案一：消息优先时间线</h2>
+        <div class="fit">推荐作为第一版默认视图</div>
+      </div>
+      <div class="status">
+        <span class="pill">connected</span>
+        <span class="pill">events 128</span>
+        <span class="pill">filter all</span>
+      </div>
+
+      <article class="event-card">
+        <div class="event-head">
+          <span class="time">10:30:15</span>
+          <span class="tag llm">llm</span>
+          <span class="summary">openai chat completion</span>
+          <span class="meta">gpt-4.1 · 1420 ms</span>
+        </div>
+        <div class="messages">
+          <div class="message-row">
+            <div class="role">user</div>
+            <div>
+              <div class="message-text">请根据今天的记录，整理一份日报，要求分成“完成事项、问题、明天计划”三部分。</div>
+              <div class="field-line">input_tokens=842</div>
+            </div>
+          </div>
+          <div class="message-row">
+            <div class="role">assistant</div>
+            <div>
+              <div class="message-text">我会先读取今天的记录，然后按三部分整理。如果记录里存在缺失时间段，我会在“问题”里标出。</div>
+              <div class="field-line">output_tokens=442 · finish_reason=tool_calls</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="event-card">
+        <div class="event-head">
+          <span class="time">10:30:16</span>
+          <span class="tag tool">tool</span>
+          <span class="summary">read_daily_records finished</span>
+          <span class="meta">5 rows · 842 ms</span>
+        </div>
+        <div class="messages">
+          <div class="message-row">
+            <div class="role">input</div>
+            <div class="message-text">date = 2026-05-30</div>
+          </div>
+          <div class="message-row">
+            <div class="role">output</div>
+            <div class="message-text">09:20 整理 agent 日志需求
+10:05 测试 OpenAI SDK 调用
+10:40 梳理 FastAPI + SSE 方案</div>
+          </div>
+        </div>
+      </article>
+
+      <div class="callout">优点：每条日志本身就能看懂，尤其适合 LLM 调试。缺点：事件很多时列表会比较长。</div>
+    </section>
+
+    <section class="option">
+      <div class="option-title">
+        <h2>方案二：Swagger 展开块增强版</h2>
+        <div class="fit">保留极简块风格，展开后重点看输入输出</div>
+      </div>
+
+      <details class="event-card" open>
+        <summary class="event-head">
+          <span class="time">10:30:15</span>
+          <span class="tag llm">llm</span>
+          <span class="summary">openai response received</span>
+          <span class="meta">gpt-4.1 · 1420 ms</span>
+        </summary>
+        <div class="details-body">
+          <div class="pair-grid">
+            <div class="plain-box">
+              <div class="plain-title">input</div>
+              <div class="plain-text">用户：请根据今天的记录，整理一份日报，要求分成“完成事项、问题、明天计划”三部分。</div>
+            </div>
+            <div class="plain-box">
+              <div class="plain-title">output</div>
+              <div class="plain-text">助手：我会先读取今天的记录，然后按三部分整理。如果记录里存在缺失时间段，我会在“问题”里标出。</div>
+            </div>
+          </div>
+          <pre>{
+  "model": "gpt-4.1",
+  "duration_ms": 1420,
+  "usage": {
+    "input_tokens": 842,
+    "output_tokens": 442
+  }
+}</pre>
+        </div>
+      </details>
+
+      <details class="event-card">
+        <summary class="event-head">
+          <span class="time">10:30:19</span>
+          <span class="tag error">error</span>
+          <span class="summary">failed to parse model output</span>
+          <span class="meta">ValueError</span>
+        </summary>
+        <div class="details-body">
+          <div class="pair-grid">
+            <div class="plain-box">
+              <div class="plain-title">input</div>
+              <div class="plain-text">解析模型返回的 JSON。</div>
+            </div>
+            <div class="plain-box">
+              <div class="plain-title">error</div>
+              <div class="plain-text">Expecting property name enclosed in double quotes at line 1 column 2.</div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="callout">优点：比方案一更紧凑，和 Swagger UI 更接近。缺点：未展开时只能看到摘要。</div>
+    </section>
+
+    <section class="option">
+      <div class="option-title">
+        <h2>方案三：左列表 + 右详情</h2>
+        <div class="fit">适合后续加搜索和过滤</div>
+      </div>
+
+      <div class="split">
+        <section class="list-panel">
+          <div class="panel-head">
+            <span>事件</span>
+            <span class="meta">128 total</span>
+          </div>
+          <div class="list-item">
+            <span class="tag debug">debug</span>
+            <div>
+              <div class="list-title">agent started</div>
+              <div class="list-preview">viewer=http://127.0.0.1:8765 max_events=1000</div>
+            </div>
+          </div>
+          <div class="list-item selected">
+            <span class="tag llm">llm</span>
+            <div>
+              <div class="list-title">openai chat completion</div>
+              <div class="list-preview">用户：请根据今天的记录，整理一份日报...</div>
+            </div>
+          </div>
+          <div class="list-item">
+            <span class="tag tool">tool</span>
+            <div>
+              <div class="list-title">read_daily_records finished</div>
+              <div class="list-preview">输出：09:20 整理 agent 日志需求；10:05 测试 OpenAI SDK 调用...</div>
+            </div>
+          </div>
+          <div class="list-item">
+            <span class="tag error">error</span>
+            <div>
+              <div class="list-title">failed to parse model output</div>
+              <div class="list-preview">ValueError: Expecting property name enclosed in double quotes</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-panel">
+          <div class="panel-head">
+            <span>openai chat completion</span>
+            <span class="meta">10:30:15 · 1420 ms</span>
+          </div>
+          <div class="detail-content">
+            <div class="pair-grid">
+              <div class="plain-box">
+                <div class="plain-title">user input</div>
+                <div class="plain-text">请根据今天的记录，整理一份日报，要求分成“完成事项、问题、明天计划”三部分。</div>
+              </div>
+              <div class="plain-box">
+                <div class="plain-title">llm output</div>
+                <div class="plain-text">我会先读取今天的记录，然后按三部分整理。如果记录里存在缺失时间段，我会在“问题”里标出。</div>
+              </div>
+            </div>
+            <pre>{
+  "tag": "llm",
+  "message": "openai chat completion",
+  "fields": {
+    "model": "gpt-4.1",
+    "duration_ms": 1420,
+    "finish_reason": "tool_calls"
+  }
+}</pre>
+          </div>
+        </section>
+      </div>
+
+      <div class="callout">优点：浏览和查看详情分离，后续扩展性强。缺点：第一版实现和交互复杂度比前两种高。</div>
+    </section>
+  </main>
+</body>
+</html>

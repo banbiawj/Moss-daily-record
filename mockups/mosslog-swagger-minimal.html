@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MossLog Minimal Viewer</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --panel: #ffffff;
+      --text: #2f3438;
+      --muted: #6b7280;
+      --line: #d8dde3;
+      --soft: #f4f6f8;
+      --llm: #2563eb;
+      --llm-bg: #edf4ff;
+      --tool: #16a34a;
+      --tool-bg: #ecfdf3;
+      --node: #7c3aed;
+      --node-bg: #f3edff;
+      --debug: #8a5a00;
+      --debug-bg: #fff8df;
+      --error: #dc2626;
+      --error-bg: #fff0f0;
+      --code: #263238;
+      --code-text: #e7edf1;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      letter-spacing: 0;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1120px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 42px;
+    }
+
+    .title {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: white;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: #16a34a;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter {
+      min-height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: white;
+      color: var(--text);
+      padding: 4px 9px;
+      cursor: pointer;
+    }
+
+    .filter.active {
+      background: #e9eef5;
+      border-color: #b8c2d0;
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-button {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: white;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .events {
+      display: grid;
+      gap: 10px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    details[open] {
+      box-shadow: 0 1px 3px rgba(20, 32, 46, 0.08);
+    }
+
+    summary {
+      list-style: none;
+      min-height: 46px;
+      padding: 8px 12px;
+      display: grid;
+      grid-template-columns: 82px 78px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .time {
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag {
+      min-width: 58px;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .llm .tag {
+      background: var(--llm);
+    }
+
+    .tool .tag {
+      background: var(--tool);
+    }
+
+    .node .tag {
+      background: var(--node);
+    }
+
+    .debug .tag {
+      background: var(--debug);
+    }
+
+    .error .tag {
+      background: var(--error);
+    }
+
+    .llm summary {
+      background: var(--llm-bg);
+      border-left: 4px solid var(--llm);
+    }
+
+    .tool summary {
+      background: var(--tool-bg);
+      border-left: 4px solid var(--tool);
+    }
+
+    .node summary {
+      background: var(--node-bg);
+      border-left: 4px solid var(--node);
+    }
+
+    .debug summary {
+      background: var(--debug-bg);
+      border-left: 4px solid var(--debug);
+    }
+
+    .error summary {
+      background: var(--error-bg);
+      border-left: 4px solid var(--error);
+    }
+
+    .message {
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .body {
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--line);
+      background: white;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr);
+      gap: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .key {
+      color: var(--muted);
+    }
+
+    pre {
+      margin: 0;
+      padding: 13px 14px;
+      border-radius: 4px;
+      background: var(--code);
+      color: var(--code-text);
+      overflow: auto;
+      font-family: "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    .empty-space {
+      height: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100vw - 20px, 1120px);
+        padding-top: 18px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+
+      .toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      summary {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .message {
+        white-space: normal;
+      }
+
+      .meta {
+        white-space: normal;
+      }
+
+      .kv {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="title">
+      <h1>MossLog</h1>
+      <div class="subtitle">本地调试日志 · SSE 实时连接 · 进程退出后日志消失</div>
+    </header>
+
+    <section class="status" aria-label="运行状态">
+      <span class="pill"><span class="dot"></span> connected</span>
+      <span class="pill">events 128</span>
+      <span class="pill">buffer 1000</span>
+      <span class="pill">127.0.0.1:8765</span>
+    </section>
+
+    <section class="toolbar" aria-label="事件工具栏">
+      <div class="filters">
+        <button class="filter active">all</button>
+        <button class="filter">llm</button>
+        <button class="filter">tool</button>
+        <button class="filter">node</button>
+        <button class="filter">error</button>
+      </div>
+      <div class="actions">
+        <button class="icon-button" title="暂停">Ⅱ</button>
+        <button class="icon-button" title="清空">×</button>
+      </div>
+    </section>
+
+    <section class="events" aria-label="事件列表">
+      <details class="debug">
+        <summary>
+          <span class="time">10:30:12</span>
+          <span class="tag">debug</span>
+          <span class="message">agent started</span>
+          <span class="meta">pid=24108</span>
+        </summary>
+        <div class="body">
+          <div class="kv">
+            <div class="key">message</div><div>agent started</div>
+            <div class="key">run</div><div>default</div>
+          </div>
+          <pre>{
+  "pid": 24108,
+  "max_events": 1000,
+  "viewer": "http://127.0.0.1:8765"
+}</pre>
+        </div>
+      </details>
+
+      <details class="node">
+        <summary>
+          <span class="time">10:30:13</span>
+          <span class="tag">node</span>
+          <span class="message">planner node completed</span>
+          <span class="meta">186 ms</span>
+        </summary>
+        <div class="body">
+          <div class="kv">
+            <div class="key">message</div><div>planner node completed</div>
+            <div class="key">next</div><div>search</div>
+          </div>
+          <pre>{
+  "input": {"question": "整理今天的日志"},
+  "output": {"next": "search", "reason": "需要读取记录"},
+  "duration_ms": 186
+}</pre>
+        </div>
+      </details>
+
+      <details class="llm" open>
+        <summary>
+          <span class="time">10:30:15</span>
+          <span class="tag">llm</span>
+          <span class="message">openai response received</span>
+          <span class="meta">gpt-4.1 · 1420 ms</span>
+        </summary>
+        <div class="body">
+          <div class="kv">
+            <div class="key">model</div><div>gpt-4.1</div>
+            <div class="key">usage</div><div>842 input tokens · 442 output tokens</div>
+            <div class="key">finish_reason</div><div>tool_calls</div>
+          </div>
+          <pre>{
+  "input": [
+    {"role": "system", "content": "You are a local agent."},
+    {"role": "user", "content": "整理今天的日志"}
+  ],
+  "output": {
+    "role": "assistant",
+    "content": "我会先读取记录...",
+    "tool_calls": [
+      {"name": "read_daily_records", "arguments": {"date": "2026-05-30"}}
+    ]
+  },
+  "duration_ms": 1420
+}</pre>
+        </div>
+      </details>
+
+      <details class="tool">
+        <summary>
+          <span class="time">10:30:16</span>
+          <span class="tag">tool</span>
+          <span class="message">read_daily_records finished</span>
+          <span class="meta">5 rows · 842 ms</span>
+        </summary>
+        <div class="body">
+          <div class="kv">
+            <div class="key">tool</div><div>read_daily_records</div>
+            <div class="key">duration</div><div>842 ms</div>
+          </div>
+          <pre>{
+  "input": {"date": "2026-05-30"},
+  "output": [
+    {"time": "09:20", "text": "整理 agent 日志需求"},
+    {"time": "10:05", "text": "测试 OpenAI SDK 调用"}
+  ]
+}</pre>
+        </div>
+      </details>
+
+      <details class="error">
+        <summary>
+          <span class="time">10:30:19</span>
+          <span class="tag">error</span>
+          <span class="message">failed to parse model output</span>
+          <span class="meta">ValueError</span>
+        </summary>
+        <div class="body">
+          <div class="kv">
+            <div class="key">type</div><div>ValueError</div>
+            <div class="key">message</div><div>failed to parse model output</div>
+          </div>
+          <pre>{
+  "error": "Expecting property name enclosed in double quotes",
+  "traceback": [
+    "File app.py, line 42, in run_agent",
+    "File parser.py, line 18, in parse_model_output"
+  ]
+}</pre>
+        </div>
+      </details>
+    </section>
+
+    <div class="empty-space"></div>
+  </main>
+</body>
+</html>
