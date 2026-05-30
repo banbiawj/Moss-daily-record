@@ -38,6 +38,16 @@ class MosslogHtmlDesignTest(unittest.TestCase):
         self.assertIn('new EventSource("/events")', self.html)
         self.assertIn('fetch("/clear"', self.html)
 
+    def test_control_buttons_use_icons_not_visible_text(self):
+        markup = self.html.split("<script>", 1)[0]
+        self.assertIn('id="pause-button"', markup)
+        self.assertIn('id="clear-button"', markup)
+        self.assertIn("<svg", markup)
+        self.assertNotIn(">Pause<", markup)
+        self.assertNotIn(">Clear<", markup)
+        self.assertRegex(markup, r'id="pause-button"[^>]*aria-label="[^"]+"')
+        self.assertRegex(markup, r'id="clear-button"[^>]*aria-label="[^"]+"')
+
 
 if __name__ == "__main__":
     unittest.main()

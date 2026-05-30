@@ -106,14 +106,21 @@
     .filter.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     .actions { display: flex; gap: 8px; }
     .icon-button {
-      min-width: 32px;
+      width: 34px;
       height: 32px;
+      display: inline-grid;
+      place-items: center;
       border-radius: 6px;
       background: #fff;
       border: 1px solid var(--line);
       color: var(--text);
-      font-weight: 700;
-      padding: 0 10px;
+      padding: 0;
+    }
+    .icon {
+      width: 16px;
+      height: 16px;
+      display: block;
+      pointer-events: none;
     }
 
     .events { display: flex; flex-direction: column; gap: 12px; }
@@ -293,8 +300,21 @@
         <button class="filter" data-filter="error">ERROR</button>
       </div>
       <div class="actions">
-        <button class="icon-button" id="pause-button" title="Pause visible updates">Pause</button>
-        <button class="icon-button" id="clear-button" title="Clear events">Clear</button>
+        <button class="icon-button" id="pause-button" aria-label="Pause visible updates" title="Pause visible updates" type="button">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+        <button class="icon-button" id="clear-button" aria-label="Clear events" title="Clear events" type="button">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M8 6V4h8v2"></path>
+            <path d="M19 6l-1 14H6L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+          </svg>
+        </button>
       </div>
     </section>
 
@@ -324,6 +344,17 @@
     const pauseButtonEl = document.getElementById("pause-button");
     const clearButtonEl = document.getElementById("clear-button");
     const filtersEl = document.getElementById("filters");
+    const pauseIcon = `
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+      </svg>
+    `;
+    const resumeIcon = `
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7 5v14l11-7z"></path>
+      </svg>
+    `;
 
     function setConnectionStatus(label, className) {
       connectionStatusEl.textContent = label;
@@ -331,6 +362,12 @@
       if (className) {
         statusDotEl.classList.add(className);
       }
+    }
+
+    function setPauseButtonState(isPaused) {
+      pauseButtonEl.innerHTML = isPaused ? resumeIcon : pauseIcon;
+      pauseButtonEl.title = isPaused ? "Resume visible updates" : "Pause visible updates";
+      pauseButtonEl.setAttribute("aria-label", pauseButtonEl.title);
     }
 
     function normalizeTag(tag) {
@@ -564,10 +601,10 @@
     pauseButtonEl.addEventListener("click", () => {
       paused = !paused;
       if (paused) {
-        pauseButtonEl.textContent = "Resume";
+        setPauseButtonState(true);
         setConnectionStatus("paused", "paused");
       } else {
-        pauseButtonEl.textContent = "Pause";
+        setPauseButtonState(false);
         events.push(...pendingEvents);
         pendingEvents = [];
         setConnectionStatus("connected", "");
