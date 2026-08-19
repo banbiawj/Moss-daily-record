@@ -38,6 +38,20 @@ class MosslogHtmlDesignTest(unittest.TestCase):
         self.assertIn('new EventSource("/events")', self.html)
         self.assertIn('fetch("/clear"', self.html)
 
+    def test_messages_field_renders_as_role_based_message_list(self):
+        self.assertIn("function createMessagesBlock(messages)", self.html)
+        self.assertIn("fields.messages !== undefined", self.html)
+        self.assertIn('roleEl.textContent = "Messages"', self.html)
+        self.assertIn('content.startsWith("<runtime_context>")', self.html)
+        self.assertIn('return "User · Runtime Context"', self.html)
+        self.assertIn("message.tool_calls !== undefined", self.html)
+        self.assertIn("function messageKind(message)", self.html)
+        self.assertIn('item.className = `message-item message-${messageKind(message)}`', self.html)
+        self.assertIn("max-height: 220px", self.css)
+        self.assertIn("overflow-y: auto", self.css)
+        for role in ("system", "user", "runtime", "assistant", "tool", "error"):
+            self.assertIn(f".message-{role}", self.css)
+
     def test_control_buttons_use_icons_not_visible_text(self):
         markup = self.html.split("<script>", 1)[0]
         self.assertIn('id="pause-button"', markup)

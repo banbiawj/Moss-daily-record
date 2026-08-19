@@ -81,26 +81,32 @@ MossLog 不适合这些情况：
 
 ## 安装依赖
 
-当前版本是本地源码形态，还没有发布到 PyPI。建议在项目根目录使用虚拟环境运行。
+当前版本已经提供标准 Python 包配置，但还没有发布到 PyPI。建议在项目根目录使用独立虚拟环境并以 editable 方式安装：
 
 Windows PowerShell：
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+python -m venv .tools\dev-venv
+.\.tools\dev-venv\Scripts\python.exe -m pip install -e .
 ```
 
-如果已经有 `.venv`：
+如果已经有可用的虚拟环境：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+<python> -m pip install -e .
+```
+
+需要让 Codex 或其他支持 MCP 的 Agent 只读查看日志时，安装可选 MCP 依赖：
+
+```powershell
+<python> -m pip install -e ".[mcp]"
 ```
 
 macOS / Linux：
 
 ```bash
-python -m venv .venv
-./.venv/bin/python -m pip install -r requirements.txt
+python -m venv .tools/dev-venv
+./.tools/dev-venv/bin/python -m pip install -e .
 ```
 
 ## 快速开始
@@ -418,6 +424,61 @@ new EventSource("/events")
 ```text
 event: mosslog
 data: {"id": 1, "tag": "llm", "...": "..."}
+```
+
+### `GET /debug/events`
+
+面向 Agent 的轻量只读查询接口。列表只返回 `id`、`time`、`tag` 和 `message`，完整 `fields` 通过单条详情接口按需读取。
+
+```text
+GET /debug/events?after_id=0&tags=llm,error&limit=100
+GET /debug/events?after_id=35&wait_ms=30000
+```
+
+响应包含当前内存 EventHub 的 `runtime_id`、`last_id`、事件数量和增量事件。调用方携带旧 `runtime_id` 时会收到 `reset=true`；MossLog 仍然不持久化历史记录。
+
+### `GET /debug/events/{event_id}`
+
+返回当前内存 buffer 中指定事件的完整结构，包括 `fields`。事件已经被 ring buffer 淘汰或不存在时返回 `404`。
+
+## MCP Server
+
+MossLog 提供可选的只读 stdio MCP Server：
+
+```powershell
+$env:MOSSLOG_URL = "http://127.0.0.1:8791"
+mosslog-mcp
+```
+
+也可以直接运行：
+
+```powershell
+python -m mosslog.mcp_server
+```
+
+提供四个工具：
+
+- `mosslog_get_status`
+- `mosslog_list_events`
+- `mosslog_get_event`
+- `mosslog_watch_events`
+
+MCP Server 不启动、停止或清空 MossLog，只通过本地调试接口读取当前内存事件。`list_events` 和 `watch_events` 返回轻量元数据；`get_event` 返回完整事件，单次 MCP 输出超过 100 KB 时会返回截断标记和预览。
+
+通用 stdio 配置示例：
+
+```json
+{
+  "mcpServers": {
+    "mosslog": {
+      "command": "python",
+      "args": ["-m", "mosslog.mcp_server"],
+      "env": {
+        "MOSSLOG_URL": "http://127.0.0.1:8791"
+      }
+    }
+  }
+}
 ```
 
 ### `POST /clear`

@@ -19,6 +19,22 @@ class EventHubTest(unittest.TestCase):
         self.assertEqual([event["message"] for event in hub.snapshot()], ["second", "third"])
         self.assertEqual(second["fields"]["model"], "gpt-4o")
         self.assertIn("T", second["time"])
+        self.assertEqual(hub.event_count, 2)
+        self.assertEqual(hub.last_id, 3)
+        self.assertEqual(len(hub.runtime_id), 32)
+
+    def test_events_can_be_filtered_and_read_by_id(self):
+        hub = EventHub(max_events=10)
+        hub.publish("debug", "first")
+        error = hub.publish("error", "failed")
+        hub.publish("llm", "response")
+
+        events, has_more = hub.events_after(0, tags={"error", "llm"}, limit=1)
+
+        self.assertEqual([event["id"] for event in events], [error["id"]])
+        self.assertTrue(has_more)
+        self.assertEqual(hub.get_event(error["id"]), error)
+        self.assertIsNone(hub.get_event(999))
 
     def test_subscribers_receive_events_and_clear_signal(self):
         async def scenario():

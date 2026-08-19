@@ -1,0 +1,32 @@
+[project]
+name = "mosslog"
+version = "0.1.0"
+description = "A lightweight local event viewer for Python agent development"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.116.0,<1",
+  "uvicorn>=0.35.0,<1",
+]
+
+[project.optional-dependencies]
+mcp = [
+  "mcp>=1.0.0,<2",
+]
+
+[project.scripts]
+mosslog-mcp = "mosslog.mcp_server:main"
+
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+include = [
+  "mosslog/**/*.py",
+  "mosslog/static/*.html",
+  "README.md",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["mosslog"]

@@ -226,6 +226,56 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    .message-list { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: rgba(248, 250, 252, 0.7); }
+    .message-item {
+      --message-head: #f1f5f9;
+      --message-label: #475569;
+      --message-border: #cbd5e1;
+      overflow: hidden;
+      border: 1px solid var(--message-border);
+      border-left-width: 3px;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .message-system { --message-head: #f1f5f9; --message-label: #475569; --message-border: #cbd5e1; }
+    .message-user { --message-head: #eff6ff; --message-label: #2563eb; --message-border: #bfdbfe; }
+    .message-runtime { --message-head: #fff7ed; --message-label: #c2410c; --message-border: #fed7aa; }
+    .message-assistant { --message-head: #f5f3ff; --message-label: #7c3aed; --message-border: #ddd6fe; }
+    .message-tool { --message-head: #ecfdf5; --message-label: #047857; --message-border: #a7f3d0; }
+    .message-error { --message-head: #fef2f2; --message-label: #b91c1c; --message-border: #fecaca; }
+    .message-item-role {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--message-border);
+      background: var(--message-head);
+      color: var(--message-label);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+    }
+    .message-item-body {
+      max-height: 220px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-color: #c7c6cd transparent;
+      scrollbar-width: thin;
+    }
+    .message-item-body::-webkit-scrollbar { width: 5px; height: 5px; }
+    .message-item-body::-webkit-scrollbar-track { background: transparent; }
+    .message-item-body::-webkit-scrollbar-thumb { background: #c7c6cd; border-radius: 999px; }
+    .message-item-body:hover::-webkit-scrollbar-thumb,
+    .message-item-body:focus-within::-webkit-scrollbar-thumb { background: #aaa9b2; }
+    .message-item-body::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    .message-item-content {
+      padding: 10px 12px;
+      color: #334155;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .message-item .chat-tool-call { border-top: 1px dashed var(--line); }
 
     .raw-data {
       margin-top: 4px;
@@ -430,10 +480,92 @@
       return block;
     }
 
+    function messageRole(message) {
+      if (!message || typeof message !== "object" || Array.isArray(message)) return "Message";
+      const role = String(message.role || "message").toLowerCase();
+      const content = typeof message.content === "string" ? message.content.trimStart() : "";
+      if (role === "user" && content.startsWith("<runtime_context>")) {
+        return "User · Runtime Context";
+      }
+      if (role === "tool" && message.name) return `Tool · ${message.name}`;
+      return role;
+    }
+
+    function messageKind(message) {
+      if (!message || typeof message !== "object" || Array.isArray(message)) return "message";
+      const role = String(message.role || "message").toLowerCase();
+      const content = typeof message.content === "string" ? message.content.trimStart() : "";
+      if (role === "user" && content.startsWith("<runtime_context>")) return "runtime";
+      if (["system", "user", "assistant", "tool", "error"].includes(role)) return role;
+      return "message";
+    }
+
+    function createMessageItem(message) {
+      const item = document.createElement("div");
+      item.className = `message-item message-${messageKind(message)}`;
+
+      const roleEl = document.createElement("div");
+      roleEl.className = "message-item-role";
+      roleEl.textContent = messageRole(message);
+
+      const body = document.createElement("div");
+      body.className = "message-item-body";
+
+      const contentEl = document.createElement("div");
+      contentEl.className = "message-item-content";
+      const content = message && typeof message === "object" && !Array.isArray(message)
+        ? message.content
+        : message;
+      contentEl.textContent = formatValue(content) || "(empty content)";
+      body.appendChild(contentEl);
+
+      if (message && typeof message === "object" && !Array.isArray(message)) {
+        if (message.tool_call !== undefined) {
+          const toolCall = document.createElement("div");
+          toolCall.className = "chat-tool-call";
+          toolCall.textContent = `Tool Call\n${formatValue(message.tool_call)}`;
+          body.appendChild(toolCall);
+        }
+        if (message.tool_calls !== undefined) {
+          const toolCalls = document.createElement("div");
+          toolCalls.className = "chat-tool-call";
+          toolCalls.textContent = `Tool Calls\n${formatValue(message.tool_calls)}`;
+          body.appendChild(toolCalls);
+        }
+      }
+      item.append(roleEl, body);
+      return item;
+    }
+
+    function createMessagesBlock(messages) {
+      const block = document.createElement("div");
+      block.className = "chat-block messages-block";
+
+      const roleEl = document.createElement("div");
+      roleEl.className = "chat-role";
+      roleEl.textContent = "Messages";
+
+      const list = document.createElement("div");
+      list.className = "message-list";
+      const entries = Array.isArray(messages) ? messages : [messages];
+      if (entries.length) {
+        entries.forEach((message) => list.appendChild(createMessageItem(message)));
+      } else {
+        list.appendChild(createMessageItem("(no messages)"));
+      }
+
+      block.append(roleEl, list);
+      return block;
+    }
+
     function createIoView(event) {
       const fields = event.fields || {};
       const ioView = document.createElement("div");
       ioView.className = "io-view";
+
+      if (fields.messages !== undefined) {
+        ioView.appendChild(createMessagesBlock(fields.messages));
+      }
 
       if (fields.input !== undefined) {
         ioView.appendChild(createBlock(event.tag === "llm" ? "User / Input" : "Input", fields.input));
